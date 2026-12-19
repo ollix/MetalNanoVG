@@ -1732,7 +1732,13 @@ error:
   id<MTLBuffer> buffer = [_metalLayer.device
       newBufferWithLength:kBufferSize
       options:MTLResourceStorageModeShared];
-  memcpy([buffer contents], bytes, kBufferSize);
+  // The source begins at x in the atlas. Copy only the dirty pixels on
+  // each row, even when the rectangle reaches the bottom of the texture.
+  const NSUInteger rowSize = width * (tex->type == NVG_TEXTURE_RGBA ? 4 : 1);
+  unsigned char *destination = [buffer contents];
+  for (int row = 0; row < height; ++row) {
+    memcpy(destination + row * bytesPerRow, bytes + row * bytesPerRow, rowSize);
+  }
 
   id<MTLCommandBuffer> commandBuffer = [_commandQueue commandBuffer];
   id<MTLBlitCommandEncoder> blitCommandEncoder = [commandBuffer
